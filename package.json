@@ -1,0 +1,46 @@
+{
+  "name": "pixzoo-mcp",
+  "version": "0.1.0",
+  "description": "MCP server: compare several pixzoo.ai image or video models from one prompt.",
+  "main": "src/server.js",
+  "scripts": {
+    "test": "node --test test/pricing.test.mjs test/redact.test.mjs test/catalog.test.mjs test/names.test.mjs test/quotes.test.mjs test/api.test.mjs test/batch.test.mjs test/quote.test.mjs test/submit.test.mjs test/report.test.mjs test/download.test.mjs test/get.test.mjs test/server.test.mjs test/package.test.mjs"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "pixzoo",
+    "image-generation",
+    "video-generation"
+  ],
+  "author": "pixzoo.ai",
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "pixzoo-mcp": "src/server.js"
+  },
+  "files": [
+    "src",
+    "assets",
+    "README.md",
+    "llms-install.md",
+    "manifest.json",
+    "LICENSE"
+  ],
+  "homepage": "https://pixzoo.ai/",
+  "engines": {
+    "node": ">=18"
+  },
+  "mcpName": "io.github.pixzoo/pixzoo-mcp",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/pixzoo/pixzoo-mcp.git"
+  },
+  "bugs": {
+    "url": "https://github.com/pixzoo/pixzoo-mcp/issues"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "zod": "^4.6.7"
+  }
+}
