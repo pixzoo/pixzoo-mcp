@@ -1,4 +1,5 @@
 import fs from 'node:fs/promises';
+import { rmSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import http from 'node:http';
@@ -14,10 +15,24 @@ export async function loadFixtureCatalog() {
   return JSON.parse(await fs.readFile(path.join(here, 'fixtures', 'models.json'), 'utf8'));
 }
 
+// Temp folders made by tests go through tmpDir(), so they are removed when the test process ends.
+const madeDirs = [];
+process.on('exit', () => {
+  for (const dir of madeDirs) {
+    try { rmSync(dir, { recursive: true, force: true }); } catch { /* a leftover must not fail the run */ }
+  }
+});
+
+export async function tmpDir(prefix) {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), prefix));
+  madeDirs.push(dir);
+  return dir;
+}
+
 // homeDir is the data directory (~/.pixzoo-mcp equivalent), not the user's home (ruling P12).
 export async function tmpDirs() {
-  const homeDir = await fs.mkdtemp(path.join(os.tmpdir(), 'pixzoo-mcp-home-'));
-  const outDir = await fs.mkdtemp(path.join(os.tmpdir(), 'pixzoo-mcp-out-'));
+  const homeDir = await tmpDir('pixzoo-mcp-home-');
+  const outDir = await tmpDir('pixzoo-mcp-out-');
   return { homeDir, outDir };
 }
 

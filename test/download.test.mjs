@@ -1,11 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
-import os from 'node:os';
 import path from 'node:path';
 import { downloadResult, extensionFor, KeyInUrlError, PrivateAddressError, ALLOWED_EXTENSIONS, createPinnedFetch } from '../src/download.js';
 import { fakeRequest } from './helpers.mjs';
-import { CANARY_KEY, fakeFetch, startFakeSite, listFilesRecursive } from './helpers.mjs';
+import { CANARY_KEY, fakeFetch, startFakeSite, listFilesRecursive, tmpDir } from './helpers.mjs';
 
 const PNG = Buffer.from('89504e470d0a1a0a', 'hex');
 // U2: saved bytes must start with the real signature of their type.
@@ -15,7 +14,7 @@ const TRUSTED = 'https://pixzoo.ai';
 const PARTIAL = 'c%61nary-Zq81-t%65st-key-7f3e';
 const DOUBLE = 'c%2561nary-Zq81-t%2565st-key-7f3e';
 
-async function dest() { return fs.mkdtemp(path.join(os.tmpdir(), 'pixzoo-dl-')); }
+async function dest() { return tmpDir('pixzoo-dl-'); }
 function resp(status, headers = {}, body = PNG) {
   return new Response(status === 200 ? body : null, { status, headers });
 }
