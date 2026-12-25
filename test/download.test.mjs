@@ -1,6 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs/promises';
+import fsSync from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { downloadResult, extensionFor, KeyInUrlError, PrivateAddressError, ALLOWED_EXTENSIONS, createPinnedFetch } from '../src/download.js';
 import { fakeRequest } from './helpers.mjs';
@@ -451,4 +454,48 @@ test('W2: ftyp brands decide: AVIF is avif, HEIC is unsupported, isom MP4 is mp4
   assert.equal(matchesSignature('mp4', HEIC_REAL), false);
   assert.equal(matchesSignature('avif', AVIF_REAL), true);
   assert.equal(matchesSignature('avif', MP4_ISOM), false);
+});
+
+const helpersUrl = new URL('./helpers.mjs', import.meta.url).href;
+
+// Runs `body` in its own process with the temp folder pointed at `base`; returns how many entries it saw there.
+function runChild(base, body) {
+  const script = `
+    import fs from 'node:fs';
+    import os from 'node:os';
+    import path from 'node:path';
+    import * as helpers from ${JSON.stringify(helpersUrl)};
+    ${body}
+    console.log(fs.readdirSync(os.tmpdir()).length);
+  `;
+  return Number(execFileSync(process.execPath, ['--input-type=module', '-e', script], {
+    env: { ...process.env, TMPDIR: base, TEMP: base, TMP: base },
+    encoding: 'utf8',
+  }).trim());
+}
+
+function scratchTemp(t) {
+  const base = fsSync.mkdtempSync(path.join(os.tmpdir(), 'pixzoo-cleanup-'));
+  t.after(() => fsSync.rmSync(base, { recursive: true, force: true }));
+  return base;
+}
+
+test('tmpDirs() folders are removed when the test process exits', (t) => {
+  const base = scratchTemp(t);
+  const seen = runChild(base, `
+    const { homeDir, outDir } = await helpers.tmpDirs();
+    fs.writeFileSync(path.join(homeDir, 'a.json'), '{}');
+    fs.mkdirSync(path.join(outDir, 'sub'));
+  `);
+  assert.equal(seen, 2);
+  assert.deepEqual(fsSync.readdirSync(base), []);
+});
+
+test('tmpDir(prefix) folders are removed even when the test process fails', (t) => {
+  const base = scratchTemp(t);
+  assert.throws(() => runChild(base, `
+    fs.writeFileSync(path.join(await helpers.tmpDir('pixzoo-dl-'), 'x.png'), 'x');
+    if (fs.readdirSync(os.tmpdir()).length === 1) throw new Error(['made', 'then', 'failed'].join('-'));
+  `), /made-then-failed/);
+  assert.deepEqual(fsSync.readdirSync(base), []);
 });
